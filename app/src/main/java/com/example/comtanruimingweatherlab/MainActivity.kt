@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -27,6 +28,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
+    private val liveForecastViewModelFactory = viewModelFactory {
+        initializer {
+            LiveForecastViewModel(LiveForecastRepository(), createSavedStateHandle())
+        }
+    }
+
     private val settingsViewModelFactory by lazy {
         viewModelFactory {
             initializer {
@@ -70,6 +77,11 @@ class MainActivity : ComponentActivity() {
                                         launchSingleTop = true
                                     }
                                 },
+                                onStartLivePractice = {
+                                    navController.navigate("livePractice") {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowStatistics = {
                                     navController.navigate("statistics") {
                                         launchSingleTop = true
@@ -85,8 +97,29 @@ class MainActivity : ComponentActivity() {
 
                         composable("practice") {
                             ForecastPracticeScreen(
+                                forecast = sampleForecast,
+                                isLiveForecast = false,
                                 showExplanations = showExplanations == true,
                                 onSaveRound = practiceViewModel::saveRound,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable("livePractice") {
+                            val liveViewModel: LiveForecastViewModel =
+                                viewModel(factory = liveForecastViewModelFactory)
+                            val forecastState by liveViewModel.state.collectAsStateWithLifecycle()
+                            LiveForecastPracticeScreen(
+                                state = forecastState,
+                                showExplanations = showExplanations == true,
+                                onSaveRound = practiceViewModel::saveRound,
+                                onRetry = liveViewModel::retry,
+                                onUseSample = {
+                                    navController.navigate("practice") {
+                                        popUpTo("livePractice") { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onBack = { navController.popBackStack() }
                             )
                         }
@@ -120,6 +153,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun HomeScreen(
     onStartPractice: () -> Unit,
+    onStartLivePractice: () -> Unit,
     onShowStatistics: () -> Unit,
     onShowSettings: () -> Unit
 ) {
@@ -134,6 +168,10 @@ private fun HomeScreen(
 
         Button(onClick = onStartPractice) {
             Text("Start Practice")
+        }
+
+        OutlinedButton(onClick = onStartLivePractice) {
+            Text("Live Forecast Practice")
         }
 
         OutlinedButton(onClick = onShowStatistics) {

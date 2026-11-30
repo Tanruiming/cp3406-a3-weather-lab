@@ -20,12 +20,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 
 @Composable
 internal fun ForecastPracticeScreen(
+    forecast: List<ForecastSlot>,
+    isLiveForecast: Boolean,
     showExplanations: Boolean,
     onSaveRound: suspend (PracticeRound) -> Unit,
     onBack: () -> Unit
@@ -63,9 +68,26 @@ internal fun ForecastPracticeScreen(
     ) {
         Text("Rain Forecast Practice", style = MaterialTheme.typography.headlineMedium)
         Text("Question ${questionIndex + 1} of ${forecastQuestions.size}")
-        Text("Sample forecast for Singapore")
+        if (isLiveForecast) {
+            Text("Live forecast for Singapore (local time)")
+            Text(
+                buildAnnotatedString {
+                    append("Weather data by ")
+                    withLink(LinkAnnotation.Url("https://open-meteo.com/")) {
+                        append("Open-Meteo")
+                    }
+                    append(" (")
+                    withLink(LinkAnnotation.Url("https://creativecommons.org/licenses/by/4.0/")) {
+                        append("CC BY 4.0")
+                    }
+                    append(")")
+                }
+            )
+        } else {
+            Text("Sample forecast for Singapore")
+        }
 
-        sampleForecast.forEach { slot ->
+        forecast.forEach { slot ->
             Text("${slot.time}: ${slot.rainChance}% chance of rain")
         }
 
@@ -74,12 +96,12 @@ internal fun ForecastPracticeScreen(
             style = MaterialTheme.typography.titleMedium
         )
 
-        sampleForecast.forEachIndexed { index, slot ->
+        forecast.forEachIndexed { index, slot ->
             OutlinedButton(
                 onClick = {
                     selectedIndex = index
                     if (firstAttemptCorrect == null) {
-                        firstAttemptCorrect = question.isCorrect(sampleForecast, index)
+                        firstAttemptCorrect = question.isCorrect(forecast, index)
                     }
                 },
                 enabled = selectedIndex == null,
@@ -91,10 +113,10 @@ internal fun ForecastPracticeScreen(
 
         val answer = selectedIndex
         if (answer != null) {
-            Text(if (question.isCorrect(sampleForecast, answer)) "Correct!" else "Not quite.")
+            Text(if (question.isCorrect(forecast, answer)) "Correct!" else "Not quite.")
             if (showExplanations) {
-                val targetChance = question.targetRainChance(sampleForecast)
-                val matchingTimes = sampleForecast
+                val targetChance = question.targetRainChance(forecast)
+                val matchingTimes = forecast
                     .filter { it.rainChance == targetChance }
                     .joinToString { it.time }
                 Text("Time slots with ${question.explanation} ($targetChance%): $matchingTimes.")
