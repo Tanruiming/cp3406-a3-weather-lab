@@ -26,6 +26,7 @@ import kotlinx.coroutines.CancellationException
 
 @Composable
 internal fun ForecastPracticeScreen(
+    showExplanations: Boolean,
     onSaveRound: suspend (PracticeRound) -> Unit,
     onBack: () -> Unit
 ) {
@@ -90,13 +91,14 @@ internal fun ForecastPracticeScreen(
 
         val answer = selectedIndex
         if (answer != null) {
-            val targetChance = question.targetRainChance(sampleForecast)
-            val matchingTimes = sampleForecast
-                .filter { it.rainChance == targetChance }
-                .joinToString { it.time }
-
             Text(if (question.isCorrect(sampleForecast, answer)) "Correct!" else "Not quite.")
-            Text("Time slots with ${question.explanation} ($targetChance%): $matchingTimes.")
+            if (showExplanations) {
+                val targetChance = question.targetRainChance(sampleForecast)
+                val matchingTimes = sampleForecast
+                    .filter { it.rainChance == targetChance }
+                    .joinToString { it.time }
+                Text("Time slots with ${question.explanation} ($targetChance%): $matchingTimes.")
+            }
 
             TextButton(onClick = { selectedIndex = null }) {
                 Text("Try Again")

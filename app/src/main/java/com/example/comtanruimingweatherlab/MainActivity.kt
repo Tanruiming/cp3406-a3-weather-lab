@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -25,6 +27,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
+    private val settingsViewModelFactory by lazy {
+        viewModelFactory {
+            initializer {
+                SettingsViewModel(SettingsRepository(applicationContext.settingsDataStore))
+            }
+        }
+    }
+
     private val practiceViewModelFactory by lazy {
         viewModelFactory {
             initializer {
@@ -42,6 +52,10 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 val navController = rememberNavController()
                 val practiceViewModel: PracticeViewModel = viewModel(factory = practiceViewModelFactory)
+                val settingsViewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory)
+                val showExplanations by settingsViewModel.showExplanations.collectAsStateWithLifecycle(
+                    initialValue = null
+                )
 
                 Scaffold { innerPadding ->
                     NavHost(
@@ -60,12 +74,18 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate("statistics") {
                                         launchSingleTop = true
                                     }
+                                },
+                                onShowSettings = {
+                                    navController.navigate("settings") {
+                                        launchSingleTop = true
+                                    }
                                 }
                             )
                         }
 
                         composable("practice") {
                             ForecastPracticeScreen(
+                                showExplanations = showExplanations == true,
                                 onSaveRound = practiceViewModel::saveRound,
                                 onBack = { navController.popBackStack() }
                             )
@@ -80,6 +100,16 @@ class MainActivity : ComponentActivity() {
                                 onBack = { navController.popBackStack() }
                             )
                         }
+
+                        composable("settings") {
+                            val saveState by settingsViewModel.saveState.collectAsStateWithLifecycle()
+                            SettingsScreen(
+                                showExplanations = showExplanations,
+                                saveState = saveState,
+                                onShowExplanationsChange = settingsViewModel::setShowExplanations,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
                 }
             }
@@ -88,9 +118,15 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun HomeScreen(onStartPractice: () -> Unit, onShowStatistics: () -> Unit) {
+private fun HomeScreen(
+    onStartPractice: () -> Unit,
+    onShowStatistics: () -> Unit,
+    onShowSettings: () -> Unit
+) {
     Column(
-        modifier = Modifier.padding(24.dp),
+        modifier = Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Weather Lab", style = MaterialTheme.typography.headlineLarge)
@@ -102,6 +138,10 @@ private fun HomeScreen(onStartPractice: () -> Unit, onShowStatistics: () -> Unit
 
         OutlinedButton(onClick = onShowStatistics) {
             Text("Statistics")
+        }
+
+        OutlinedButton(onClick = onShowSettings) {
+            Text("Settings")
         }
     }
 }
