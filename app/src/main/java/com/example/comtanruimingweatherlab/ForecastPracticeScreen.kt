@@ -20,7 +20,10 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun ForecastPracticeScreen(onBack: () -> Unit) {
+    var questionIndex by rememberSaveable { mutableStateOf(0) }
     var selectedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    val question = forecastQuestions[questionIndex]
+    val isLastQuestion = questionIndex == forecastQuestions.lastIndex
 
     Column(
         modifier = Modifier
@@ -29,6 +32,7 @@ internal fun ForecastPracticeScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Rain Forecast Practice", style = MaterialTheme.typography.headlineMedium)
+        Text("Question ${questionIndex + 1} of ${forecastQuestions.size}")
         Text("Sample forecast for Singapore")
 
         sampleForecast.forEach { slot ->
@@ -36,7 +40,7 @@ internal fun ForecastPracticeScreen(onBack: () -> Unit) {
         }
 
         Text(
-            text = "When is it most likely to rain?",
+            text = question.prompt,
             style = MaterialTheme.typography.titleMedium
         )
 
@@ -52,13 +56,25 @@ internal fun ForecastPracticeScreen(onBack: () -> Unit) {
 
         val answer = selectedIndex
         if (answer != null) {
-            val bestSlot = sampleForecast.maxBy { it.rainChance }
+            val targetChance = question.targetRainChance(sampleForecast)
+            val matchingTimes = sampleForecast
+                .filter { it.rainChance == targetChance }
+                .joinToString { it.time }
 
-            Text(if (isCorrectAnswer(sampleForecast, answer)) "Correct!" else "Not quite.")
-            Text("${bestSlot.time} has the highest chance of rain at ${bestSlot.rainChance}%.")
+            Text(if (question.isCorrect(sampleForecast, answer)) "Correct!" else "Not quite.")
+            Text("Time slots with ${question.explanation} ($targetChance%): $matchingTimes.")
 
             TextButton(onClick = { selectedIndex = null }) {
                 Text("Try Again")
+            }
+
+            TextButton(
+                onClick = {
+                    selectedIndex = null
+                    questionIndex = if (isLastQuestion) 0 else questionIndex + 1
+                }
+            ) {
+                Text(if (isLastQuestion) "Start Over" else "Next Question")
             }
         }
 

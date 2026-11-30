@@ -6,6 +6,15 @@ import org.junit.Test
 
 class ForecastQuestionTest {
     @Test
+    fun lowestChanceIsCorrectForSecondQuestion() {
+        val question = forecastQuestions[1]
+
+        assertTrue(question.isCorrect(sampleForecast, 0))
+        assertFalse(question.isCorrect(sampleForecast, 1))
+        assertFalse(question.isCorrect(sampleForecast, 2))
+    }
+
+    @Test
     fun highestChanceIsCorrect() {
         assertFalse(isCorrectAnswer(sampleForecast, 0))
         assertTrue(isCorrectAnswer(sampleForecast, 1))
