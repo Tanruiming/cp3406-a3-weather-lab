@@ -74,6 +74,11 @@ class MainActivity : ComponentActivity() {
                                         launchSingleTop = true
                                     }
                                 },
+                                onOpenSimulator = {
+                                    navController.navigate("simulator") {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onShowStatistics = {
                                     navController.navigate("statistics") {
                                         launchSingleTop = true
@@ -124,6 +129,10 @@ class MainActivity : ComponentActivity() {
                                 stats = stats,
                                 onBack = { navController.popBackStack() }
                             )
+                        }
+
+                        composable("simulator") {
+                            ForecastSimulatorScreen(onBack = { navController.popBackStack() })
                         }
 
                         composable("settings") {

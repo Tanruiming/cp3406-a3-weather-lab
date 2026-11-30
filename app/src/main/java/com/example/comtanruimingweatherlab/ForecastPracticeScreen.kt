@@ -23,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -53,6 +55,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import java.util.UUID
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 
 @Composable
@@ -141,7 +144,12 @@ private fun WeatherPlanningRound(
                 }
             }
 
-            ForecastCard(forecast, isLiveForecast, selection?.hours.orEmpty())
+            ForecastCard(
+                forecast = forecast,
+                source = if (isLiveForecast) "Live forecast for Singapore (local time)" else "Sample forecast for Singapore",
+                selectedHours = selection?.hours.orEmpty(),
+                showAttribution = isLiveForecast
+            )
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -157,8 +165,8 @@ private fun WeatherPlanningRound(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         choices.forEachIndexed { index, choice ->
-                            ForecastChoiceRow(
-                                choice = choice,
+                            ForecastOptionRow(
+                                label = choice.label,
                                 selected = selectedIndex == index,
                                 enabled = !checked,
                                 onSelect = { selectedIndex = index }
@@ -210,7 +218,13 @@ private fun WeatherPlanningRound(
 }
 
 @Composable
-private fun ForecastCard(forecast: List<ForecastSlot>, isLive: Boolean, selectedHours: List<Int>) {
+internal fun ForecastCard(
+    forecast: List<ForecastSlot>,
+    source: String,
+    selectedHours: List<Int>,
+    showAttribution: Boolean = false,
+    onRainChanceChange: ((Int, Int) -> Unit)? = null
+) {
     val colors = MaterialTheme.colorScheme
     Card(
         colors = CardDefaults.cardColors(containerColor = colors.surface),
@@ -222,7 +236,7 @@ private fun ForecastCard(forecast: List<ForecastSlot>, isLive: Boolean, selected
         ) {
             Text("Singapore forecast", style = MaterialTheme.typography.titleMedium)
             Text(
-                if (isLive) "Live forecast for Singapore (local time)" else "Sample forecast for Singapore",
+                source,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant
             )
@@ -241,12 +255,24 @@ private fun ForecastCard(forecast: List<ForecastSlot>, isLive: Boolean, selected
                         Text(slot.time, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         Text("${slot.rainChance}%", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     }
-                    Box(Modifier.fillMaxWidth().height(6.dp).clip(shape).background(colors.surfaceVariant)) {
-                        Box(Modifier.fillMaxWidth(slot.rainChance / 100f).height(6.dp).clip(shape).background(colors.primary))
+                    if (onRainChanceChange == null) {
+                        Box(Modifier.fillMaxWidth().height(6.dp).clip(shape).background(colors.surfaceVariant)) {
+                            Box(Modifier.fillMaxWidth(slot.rainChance / 100f).height(6.dp).clip(shape).background(colors.primary))
+                        }
+                    } else {
+                        Slider(
+                            value = slot.rainChance.toFloat(),
+                            onValueChange = { onRainChanceChange(index, it.roundToInt()) },
+                            valueRange = 0f..100f,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("forecast-rain-probability-$index")
+                                .semantics { contentDescription = "Rain probability for ${slot.time}" }
+                        )
                     }
                 }
             }
-            if (isLive) {
+            if (showAttribution) {
                 val links = TextLinkStyles(
                     style = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline)
                 )
@@ -268,7 +294,7 @@ private fun ForecastCard(forecast: List<ForecastSlot>, isLive: Boolean, selected
 }
 
 @Composable
-private fun ForecastChoiceRow(choice: ForecastChoice, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
+internal fun ForecastOptionRow(label: String, selected: Boolean, enabled: Boolean = true, onSelect: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -282,7 +308,7 @@ private fun ForecastChoiceRow(choice: ForecastChoice, selected: Boolean, enabled
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(choice.label, modifier = Modifier.weight(1f))
+            Text(label, modifier = Modifier.weight(1f))
             if (selected) Text("Selected", style = MaterialTheme.typography.labelSmall, color = colors.primary)
         }
     }

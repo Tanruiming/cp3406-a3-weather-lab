@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 internal fun HomeScreen(
     onStartPractice: () -> Unit,
     onStartLivePractice: () -> Unit,
+    onOpenSimulator: () -> Unit,
     onShowStatistics: () -> Unit,
     onShowSettings: () -> Unit
 ) {
@@ -109,6 +110,25 @@ internal fun HomeScreen(
                     }
                     OutlinedButton(onClick = onStartLivePractice, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text("Live Forecast Practice")
+                    }
+                }
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Explore what changes the plan", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Change the rain chances and predict which hours can work together.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(onClick = onOpenSimulator, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text("Forecast Simulator")
                     }
                 }
             }
