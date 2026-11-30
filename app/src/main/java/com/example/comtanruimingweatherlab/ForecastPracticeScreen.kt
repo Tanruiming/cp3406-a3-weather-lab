@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -22,6 +23,23 @@ import androidx.compose.ui.unit.dp
 internal fun ForecastPracticeScreen(onBack: () -> Unit) {
     var questionIndex by rememberSaveable { mutableStateOf(0) }
     var selectedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var firstAttemptCorrect by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var correctCount by rememberSaveable { mutableStateOf(0) }
+
+    if (questionIndex == forecastQuestions.size) {
+        PracticeResults(
+            correctCount = correctCount,
+            onRestart = {
+                questionIndex = 0
+                selectedIndex = null
+                firstAttemptCorrect = null
+                correctCount = 0
+            },
+            onBack = onBack
+        )
+        return
+    }
+
     val question = forecastQuestions[questionIndex]
     val isLastQuestion = questionIndex == forecastQuestions.lastIndex
 
@@ -46,7 +64,12 @@ internal fun ForecastPracticeScreen(onBack: () -> Unit) {
 
         sampleForecast.forEachIndexed { index, slot ->
             OutlinedButton(
-                onClick = { selectedIndex = index },
+                onClick = {
+                    selectedIndex = index
+                    if (firstAttemptCorrect == null) {
+                        firstAttemptCorrect = question.isCorrect(sampleForecast, index)
+                    }
+                },
                 enabled = selectedIndex == null,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -70,12 +93,41 @@ internal fun ForecastPracticeScreen(onBack: () -> Unit) {
 
             TextButton(
                 onClick = {
+                    if (firstAttemptCorrect == true) {
+                        correctCount += 1
+                    }
                     selectedIndex = null
-                    questionIndex = if (isLastQuestion) 0 else questionIndex + 1
+                    firstAttemptCorrect = null
+                    questionIndex += 1
                 }
             ) {
-                Text(if (isLastQuestion) "Start Over" else "Next Question")
+                Text(if (isLastQuestion) "View Results" else "Next Question")
             }
+        }
+
+        TextButton(onClick = onBack) {
+            Text("Back to Home")
+        }
+    }
+}
+
+@Composable
+private fun PracticeResults(
+    correctCount: Int,
+    onRestart: () -> Unit,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Practice Results", style = MaterialTheme.typography.headlineMedium)
+        Text("$correctCount of ${forecastQuestions.size} correct on the first try")
+
+        Button(onClick = onRestart) {
+            Text("Start Over")
         }
 
         TextButton(onClick = onBack) {
