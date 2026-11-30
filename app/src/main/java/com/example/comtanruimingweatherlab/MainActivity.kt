@@ -7,11 +7,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,21 +25,47 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             MaterialTheme {
+                val navController = rememberNavController()
+
                 Scaffold { innerPadding ->
-                    Column(
-                        modifier = Modifier
-                            .padding(innerPadding)
-                            .padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    NavHost(
+                        navController = navController,
+                        startDestination = "home",
+                        modifier = Modifier.padding(innerPadding)
                     ) {
-                        Text(
-                            text = "Weather Lab",
-                            style = MaterialTheme.typography.headlineLarge
-                        )
-                        Text("Practise reading forecasts and comparing the chance of rain.")
+                        composable("home") {
+                            HomeScreen(
+                                onStartPractice = {
+                                    navController.navigate("practice") {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            )
+                        }
+
+                        composable("practice") {
+                            ForecastPracticeScreen(
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(onStartPractice: () -> Unit) {
+    Column(
+        modifier = Modifier.padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Weather Lab", style = MaterialTheme.typography.headlineLarge)
+        Text("Practise reading forecasts and comparing the chance of rain.")
+
+        Button(onClick = onStartPractice) {
+            Text("Start Practice")
         }
     }
 }
