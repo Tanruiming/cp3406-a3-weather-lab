@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isOff
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -59,9 +61,10 @@ class SettingsScreenTest {
 
             composeRule.onNodeWithText("Back to Home").performClick()
             composeRule.onNodeWithText("Start Practice").performClick()
-            composeRule.onNodeWithText("9–10 am").performScrollTo().performClick()
-            composeRule.onNodeWithText("Not quite.").assertIsDisplayed()
-            composeRule.onNodeWithText("Time slots with", substring = true).assertDoesNotExist()
+            composeRule.onNode(hasText("9:00–10:00") and hasClickAction()).performScrollTo().performClick()
+            composeRule.onNodeWithText("Check Answer").performScrollTo().performClick()
+            composeRule.onNodeWithText("Not quite.").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("forecast-answer-explanation").assertDoesNotExist()
         } finally {
             runBlocking { repository.setShowExplanations(originalPreference) }
         }

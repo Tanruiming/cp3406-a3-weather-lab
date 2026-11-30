@@ -5,10 +5,8 @@ import java.net.URL
 import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,8 +18,6 @@ private const val forecastUrl =
         "&hourly=precipitation_probability&timezone=Asia%2FSingapore&forecast_days=2"
 
 private val singaporeTimezone = ZoneId.of("Asia/Singapore")
-private val slotStartFormat = DateTimeFormatter.ofPattern("EEE, d MMM HH:mm", Locale.ENGLISH)
-private val slotEndFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
 internal class LiveForecastRepository(private val clock: Clock = Clock.systemUTC()) {
     suspend fun fetchForecast(): List<ForecastSlot> = withContext(Dispatchers.IO) {
@@ -99,10 +95,10 @@ internal fun nextForecastSlots(
             throw IOException("Weather service did not provide the next three hourly probabilities.")
         }
 
-        val endFormat = if (start.toLocalDate() == end.toLocalDate()) slotEndFormat else slotStartFormat
         ForecastSlot(
-            time = "${start.format(slotStartFormat)}–${end.format(endFormat)}",
-            rainChance = probability
+            time = formatForecastRange(start, end),
+            rainChance = probability,
+            startsAt = start
         )
     }
 }

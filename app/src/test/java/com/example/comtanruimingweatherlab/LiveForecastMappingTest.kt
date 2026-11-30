@@ -25,9 +25,9 @@ class LiveForecastMappingTest {
 
         assertEquals(
             listOf(
-                ForecastSlot("Mon, 30 Nov 23:00–Tue, 1 Dec 00:00", 0),
-                ForecastSlot("Tue, 1 Dec 00:00–01:00", 70),
-                ForecastSlot("Tue, 1 Dec 01:00–02:00", 100)
+                ForecastSlot("Mon, 30 Nov 23:00–Tue, 1 Dec 00:00", 0, evening.plusHours(1)),
+                ForecastSlot("Tue, 1 Dec 00:00–01:00", 70, evening.plusHours(2)),
+                ForecastSlot("Tue, 1 Dec 01:00–02:00", 100, evening.plusHours(3))
             ),
             slots
         )
@@ -41,7 +41,7 @@ class LiveForecastMappingTest {
             now = evening
         )
 
-        assertEquals(ForecastSlot("Mon, 30 Nov 22:00–23:00", 20), slots.first())
+        assertEquals(ForecastSlot("Mon, 30 Nov 22:00–23:00", 20, evening), slots.first())
         assertEquals(listOf(20, 60, 30), slots.map { it.rainChance })
     }
 

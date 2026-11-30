@@ -1,12 +1,21 @@
 package com.example.comtanruimingweatherlab
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,24 +27,53 @@ class ForecastPracticeScreenTest {
 
     @Test
     fun resultsUseFirstAttemptsAndStartOverResetsTheScore() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsRepository(context.settingsDataStore)
+        val savedPreference = runBlocking { settings.showExplanations.first() }
+        try {
+            runBlocking { settings.setShowExplanations(true) }
+            verifyPracticeAndScore()
+        } finally {
+            runBlocking { settings.setShowExplanations(savedPreference) }
+        }
+    }
+
+    private fun verifyPracticeAndScore() {
         composeRule.onNodeWithText("Start Practice").performClick()
 
-        tapPracticeButton("9–10 am")
+        answer("9:00–10:00")
         tapPracticeButton("Try Again")
-        tapPracticeButton("10–11 am")
-        tapPracticeButton("Next Question")
-        tapPracticeButton("9–10 am")
+        answer("10:00–11:00")
+        tapPracticeButton("Next Step")
+        answer("9:00–10:00")
+        tapPracticeButton("Next Step")
+        tapPracticeButton("9:00–11:00")
+        composeRule.onNodeWithTag("forecast-hour-0").assertIsSelected()
+        composeRule.onNodeWithTag("forecast-hour-1").assertIsSelected()
+        composeRule.onNodeWithTag("forecast-hour-2").assertIsNotSelected()
+        tapPracticeButton("Check Answer")
+        composeRule.onNodeWithTag("forecast-answer-explanation").performScrollTo()
+        composeRule.onNodeWithText("10:00–11:00 is at 40%, above the 30% limit.").assertIsDisplayed()
+        tapPracticeButton("Try Again")
+        answer("Move Indoors")
         tapPracticeButton("View Results")
-        assertScoreDisplayed("1 of 2 correct on the first try")
+        assertScoreDisplayed("1 of 3 correct on the first try")
 
         tapPracticeButton("Start Over")
-        composeRule.onNodeWithText("Question 1 of 2").assertIsDisplayed()
+        composeRule.onNodeWithText("Step 1 of 3").assertIsDisplayed()
 
-        tapPracticeButton("10–11 am")
-        tapPracticeButton("Next Question")
-        tapPracticeButton("9–10 am")
+        answer("10:00–11:00")
+        tapPracticeButton("Next Step")
+        answer("9:00–10:00")
+        tapPracticeButton("Next Step")
+        answer("Move Indoors")
         tapPracticeButton("View Results")
-        assertScoreDisplayed("2 of 2 correct on the first try")
+        assertScoreDisplayed("3 of 3 correct on the first try")
+    }
+
+    private fun answer(text: String) {
+        tapPracticeButton(text)
+        tapPracticeButton("Check Answer")
     }
 
     private fun assertScoreDisplayed(scoreText: String) {
@@ -47,6 +85,6 @@ class ForecastPracticeScreenTest {
     }
 
     private fun tapPracticeButton(text: String) {
-        composeRule.onNodeWithText(text).performScrollTo().performClick()
+        composeRule.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
     }
 }

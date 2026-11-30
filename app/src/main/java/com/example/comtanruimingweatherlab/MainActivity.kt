@@ -4,20 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -26,6 +17,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.comtanruimingweatherlab.ui.theme.ComtanruimingweatherlabTheme
 
 class MainActivity : ComponentActivity() {
     private val liveForecastViewModelFactory = viewModelFactory {
@@ -56,7 +48,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            MaterialTheme {
+            ComtanruimingweatherlabTheme {
                 val navController = rememberNavController()
                 val practiceViewModel: PracticeViewModel = viewModel(factory = practiceViewModelFactory)
                 val settingsViewModel: SettingsViewModel = viewModel(factory = settingsViewModelFactory)
@@ -64,7 +56,7 @@ class MainActivity : ComponentActivity() {
                     initialValue = null
                 )
 
-                Scaffold { innerPadding ->
+                Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
                     NavHost(
                         navController = navController,
                         startDestination = "home",
@@ -146,40 +138,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun HomeScreen(
-    onStartPractice: () -> Unit,
-    onStartLivePractice: () -> Unit,
-    onShowStatistics: () -> Unit,
-    onShowSettings: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Weather Lab", style = MaterialTheme.typography.headlineLarge)
-        Text("Practise reading forecasts and comparing the chance of rain.")
-
-        Button(onClick = onStartPractice) {
-            Text("Start Practice")
-        }
-
-        OutlinedButton(onClick = onStartLivePractice) {
-            Text("Live Forecast Practice")
-        }
-
-        OutlinedButton(onClick = onShowStatistics) {
-            Text("Statistics")
-        }
-
-        OutlinedButton(onClick = onShowSettings) {
-            Text("Settings")
         }
     }
 }

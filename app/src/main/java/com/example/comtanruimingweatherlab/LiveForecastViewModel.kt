@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
+import java.time.LocalDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -41,6 +42,7 @@ internal class LiveForecastViewModel(
                 savedState["forecast"] = Bundle().apply {
                     putStringArrayList("times", ArrayList(slots.map { it.time }))
                     putIntArray("chances", slots.map { it.rainChance }.toIntArray())
+                    putStringArrayList("starts", ArrayList(slots.map { requireNotNull(it.startsAt).toString() }))
                 }
                 mutableState.value = LiveForecastState.Ready(slots)
             } catch (error: IOException) {
@@ -54,7 +56,10 @@ internal class LiveForecastViewModel(
         val snapshot = savedState.get<Bundle>("forecast") ?: return null
         val times = snapshot.getStringArrayList("times") ?: return null
         val chances = snapshot.getIntArray("chances") ?: return null
-        if (times.isEmpty() || times.size != chances.size) return null
-        return times.mapIndexed { index, time -> ForecastSlot(time, chances[index]) }
+        val starts = snapshot.getStringArrayList("starts") ?: return null
+        if (times.isEmpty() || times.size != chances.size || times.size != starts.size) return null
+        return times.mapIndexed { index, time ->
+            ForecastSlot(time, chances[index], LocalDateTime.parse(starts[index]))
+        }
     }
 }
