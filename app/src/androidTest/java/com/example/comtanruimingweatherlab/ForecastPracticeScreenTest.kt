@@ -2,6 +2,7 @@ package com.example.comtanruimingweatherlab
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -25,7 +26,7 @@ class ForecastPracticeScreenTest {
         tapPracticeButton("Next Question")
         tapPracticeButton("9–10 am")
         tapPracticeButton("View Results")
-        composeRule.onNodeWithText("1 of 2 correct on the first try").assertIsDisplayed()
+        assertScoreDisplayed("1 of 2 correct on the first try")
 
         tapPracticeButton("Start Over")
         composeRule.onNodeWithText("Question 1 of 2").assertIsDisplayed()
@@ -34,7 +35,15 @@ class ForecastPracticeScreenTest {
         tapPracticeButton("Next Question")
         tapPracticeButton("9–10 am")
         tapPracticeButton("View Results")
-        composeRule.onNodeWithText("2 of 2 correct on the first try").assertIsDisplayed()
+        assertScoreDisplayed("2 of 2 correct on the first try")
+    }
+
+    private fun assertScoreDisplayed(scoreText: String) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(scoreText).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(scoreText).assertIsDisplayed()
+        composeRule.onNodeWithText("Could not save this score.").assertDoesNotExist()
     }
 
     private fun tapPracticeButton(text: String) {

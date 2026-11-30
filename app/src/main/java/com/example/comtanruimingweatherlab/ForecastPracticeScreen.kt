@@ -1,5 +1,7 @@
 package com.example.comtanruimingweatherlab
 
+import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,15 +14,22 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
 
 @Composable
-internal fun ForecastPracticeScreen(onBack: () -> Unit) {
+internal fun ForecastPracticeScreen(
+    onSaveRound: suspend (PracticeRound) -> Unit,
+    onBack: () -> Unit
+) {
+    var roundId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
     var questionIndex by rememberSaveable { mutableStateOf(0) }
     var selectedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var firstAttemptCorrect by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -28,8 +37,10 @@ internal fun ForecastPracticeScreen(onBack: () -> Unit) {
 
     if (questionIndex == forecastQuestions.size) {
         PracticeResults(
-            correctCount = correctCount,
+            round = PracticeRound(roundId, correctCount, forecastQuestions.size),
+            onSaveRound = onSaveRound,
             onRestart = {
+                roundId = UUID.randomUUID().toString()
                 questionIndex = 0
                 selectedIndex = null
                 firstAttemptCorrect = null
@@ -113,10 +124,27 @@ internal fun ForecastPracticeScreen(onBack: () -> Unit) {
 
 @Composable
 private fun PracticeResults(
-    correctCount: Int,
+    round: PracticeRound,
+    onSaveRound: suspend (PracticeRound) -> Unit,
     onRestart: () -> Unit,
     onBack: () -> Unit
 ) {
+    var saveState by rememberSaveable(round.id) { mutableStateOf(RoundSaveState.Saving) }
+    LaunchedEffect(round.id, saveState) {
+        if (saveState == RoundSaveState.Saving) {
+            try {
+                onSaveRound(round)
+                saveState = RoundSaveState.Saved
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.e("WeatherLab", "Could not save the completed practice round", error)
+                saveState = RoundSaveState.Failed
+            }
+        }
+    }
+    BackHandler(enabled = saveState == RoundSaveState.Saving) {}
+
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -124,7 +152,19 @@ private fun PracticeResults(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Practice Results", style = MaterialTheme.typography.headlineMedium)
-        Text("$correctCount of ${forecastQuestions.size} correct on the first try")
+        if (saveState == RoundSaveState.Saving) {
+            Text("Saving your results…")
+            return@Column
+        }
+
+        Text("${round.correctCount} of ${round.questionCount} correct on the first try")
+
+        if (saveState == RoundSaveState.Failed) {
+            Text("Could not save this score.", color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { saveState = RoundSaveState.Saving }) {
+                Text("Retry Save")
+            }
+        }
 
         Button(onClick = onRestart) {
             Text("Start Over")
@@ -134,4 +174,10 @@ private fun PracticeResults(
             Text("Back to Home")
         }
     }
+}
+
+private enum class RoundSaveState {
+    Saving,
+    Saved,
+    Failed
 }
